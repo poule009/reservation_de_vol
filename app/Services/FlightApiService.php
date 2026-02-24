@@ -28,6 +28,7 @@ class FlightApiService
 
         return Cache::remember($cacheKey, 1800, function () use ($params) {
             try {
+                /** @var \Illuminate\Http\Client\Response $response */
                 $response = Http::timeout(10)->get("{$this->baseUrl}/flights", array_merge([
                     'access_key' => $this->apiKey,
                     'limit' => 100,

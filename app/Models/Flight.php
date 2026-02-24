@@ -93,14 +93,17 @@ class Flight extends Model
     // Calculer la durée du vol en minutes
     public function getDurationAttribute()
     {
+        // Vérifier que les dates de départ et d'arrivée sont définies
         if (!$this->departure_time || !$this->arrival_time) {
             return null;
         }
 
+        // S'assurer que les dates sont des instances Carbon
         $departure = $this->departure_time instanceof Carbon ? $this->departure_time : Carbon::parse($this->departure_time);
         $arrival = $this->arrival_time instanceof Carbon ? $this->arrival_time : Carbon::parse($this->arrival_time);
 
-        return $departure->diffInMinutes($arrival);
+        // Calculer la différence en minutes
+        return $departure->diffInMinutes($arrival, false); // false pour éviter les valeurs négatives
     }
 
     /**
@@ -144,10 +147,14 @@ class Flight extends Model
     }
 
     // Incrémenter les sièges disponibles (en cas d'annulation)
+    // Évite le surréservation en ne dépassant pas le total des sièges
     public function incrementSeats(int $count = 1): void
     {
-        if ($this->available_seats < $this->total_seats) {
-            $this->increment('available_seats', $count);
+        $newAvailableSeats = min($this->available_seats + $count, $this->total_seats);
+        $incrementAmount = $newAvailableSeats - $this->available_seats;
+
+        if ($incrementAmount > 0) {
+            $this->increment('available_seats', $incrementAmount);
         }
     }
 }

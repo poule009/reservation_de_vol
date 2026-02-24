@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateReservationRequest;
 use App\Models\Flight;
 use App\Models\Reservation;
-use Illuminate\Http\Request;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use App\Http\Requests\StoreReservationRequest;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
@@ -15,17 +16,15 @@ class ReservationController extends Controller
 {
     use AuthorizesRequests;
 
-    public function __construct()
-    {
-        $this->middleware('auth');
-    }
-
     /**
      * Liste des réservations de l'utilisateur
      */
     public function index()
     {
-        $reservations = Auth::user()->reservations()
+        /** @var User $user */
+        $user = Auth::user();
+
+        $reservations = $user->reservations()
             ->with(['flight', 'seats', 'payment'])
             ->latest()
             ->paginate(10);
@@ -51,9 +50,22 @@ class ReservationController extends Controller
      */
     public function store(StoreReservationRequest $request, Flight $flight)
     {
+        // Vérifier la disponibilité du vol
         if (!$flight->isAvailable()) {
             return redirect()->route('flights.index')
                 ->with('error', 'Ce vol n\'est plus disponible');
+        }
+
+        // Vérifier que le vol n'est pas déjà parti
+        if (!$flight->departure_time->isFuture()) {
+            return redirect()->route('flights.index')
+                ->with('error', 'Ce vol a déjà décollé');
+        }
+
+        // Vérifier la disponibilité des sièges (au moins 1 siège disponible)
+        if ($flight->available_seats < 1) {
+            return redirect()->route('flights.index')
+                ->with('error', 'Aucun siège disponible pour ce vol');
         }
 
         try {
@@ -76,8 +88,15 @@ class ReservationController extends Controller
                 ->with('success', 'Informations enregistrées. Veuillez choisir vos sièges.');
 
         } catch (\Exception $e) {
+            // Log l'erreur pour le débogage
+            Log::error('Erreur lors de la création de réservation', [
+                'user_id' => Auth::id(),
+                'flight_id' => $flight->id,
+                'error' => $e->getMessage()
+            ]);
+
             return back()->withInput()
-                ->with('error', 'Une erreur est survenue lors de la réservation');
+                ->with('error', 'Une erreur est survenue lors de la réservation. Veuillez réessayer.');
         }
     }
 
@@ -126,28 +145,18 @@ class ReservationController extends Controller
     {
         $this->authorize('delete', $reservation);
 
+        // Charger les relations nécessaires
         $reservation->load(['flight', 'seats', 'payment']);
 
         DB::transaction(function () use ($reservation) {
-            $seatsCount = $reservation->seats->count();
-
-            if ($seatsCount > 0) {
-                $reservation->seats()->update([
-                    'status' => 'available',
-                    'reservation_id' => null,
-                ]);
-
-                if ($reservation->flight) {
-                    $reservation->flight->increment('available_seats', $seatsCount);
-                }
-            }
-
-            // Annuler la réservation
-            $reservation->update(['status' => 'cancelled']);
+            // Utiliser la méthode centralisée du modèle pour éviter la duplication
+            $reservation->cancel();
 
             // Si paiement effectué, initier le remboursement
+            // Note: Le vrai remboursement devrait être géré par un service de paiement
             if ($reservation->payment && $reservation->payment->isCompleted()) {
                 $reservation->payment->update(['status' => 'refunded']);
+                // TODO: Intégrer un vrai service de remboursement (Stripe, PayPal, etc.)
             }
         });
 
@@ -155,15 +164,5 @@ class ReservationController extends Controller
             ->with('success', 'Réservation annulée avec succès');
     }
 
-    /**
-     * Générer une référence de réservation unique
-     */
-    private function generateBookingReference(): string
-    {
-        do {
-            $reference = strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 10));
-        } while (Reservation::where('booking_reference', $reference)->exists());
 
-        return $reference;
-    }
 }

@@ -37,10 +37,13 @@
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Stepper -->
+    <x-booking-stepper :currentStep="2" />
+
     <!-- Header -->
     <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900 mb-2">Sélection des sièges</h1>
-        <p class="text-gray-600">Vol {{ $flight->flight_number }} - {{ $flight->departure_airport }} → {{ $flight->arrival_airport }}</p>
+        <h1 class="text-3xl font-bold text-white mb-2">Sélection des sièges</h1>
+        <p class="text-gray-300">Vol {{ $flight->flight_number }} - {{ $flight->departure_airport }} → {{ $flight->arrival_airport }}</p>
     </div>
     
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -103,6 +106,8 @@
                                             data-seat-id="{{ $seat->id }}"
                                             data-seat-number="{{ $seat->seat_number }}"
                                             data-extra-charge="{{ $seat->extra_charge }}"
+                                            aria-label="Siège {{ $seat->seat_number }} - {{ $seat->seat_class }} - {{ $seat->status === 'available' ? 'Disponible' : ($seat->status === 'occupied' ? 'Occupé' : 'Réservé') }}{{ $seat->is_window ? ' - Fenêtre' : '' }}{{ $seat->is_aisle ? ' - Couloir' : '' }}{{ $seat->extra_charge > 0 ? ' (+' . number_format($seat->extra_charge, 0, ',', ' ') . ' FCFA)' : '' }}"
+                                            aria-pressed="{{ in_array($seat->id, $selectedSeats) ? 'true' : 'false' }}"
                                             class="seat w-10 h-10 rounded text-white text-xs font-medium
                                                 {{ $seat->status === 'available' ? 'available' : ($seat->status === 'occupied' ? 'occupied' : 'reserved') }}
                                                 {{ $seat->is_emergency_exit ? 'emergency' : '' }}
@@ -132,6 +137,8 @@
                                             data-seat-id="{{ $seat->id }}"
                                             data-seat-number="{{ $seat->seat_number }}"
                                             data-extra-charge="{{ $seat->extra_charge }}"
+                                            aria-label="Siège {{ $seat->seat_number }} - {{ $seat->seat_class }} - {{ $seat->status === 'available' ? 'Disponible' : ($seat->status === 'occupied' ? 'Occupé' : 'Réservé') }}{{ $seat->is_window ? ' - Fenêtre' : '' }}{{ $seat->is_aisle ? ' - Couloir' : '' }}{{ $seat->extra_charge > 0 ? ' (+' . number_format($seat->extra_charge, 0, ',', ' ') . ' FCFA)' : '' }}"
+                                            aria-pressed="{{ in_array($seat->id, $selectedSeats) ? 'true' : 'false' }}"
                                             class="seat w-10 h-10 rounded text-white text-xs font-medium
                                                 {{ $seat->status === 'available' ? 'available' : ($seat->status === 'occupied' ? 'occupied' : 'reserved') }}
                                                 {{ $seat->is_emergency_exit ? 'emergency' : '' }}
@@ -229,16 +236,21 @@
 </div>
 
 @push('scripts')
+<script type="application/json" id="seatConfig">
+    {!! json_encode(['basePrice' => $flight->price, 'seatsAvailableUrl' => route('seats.available', $reservation)]) !!}
+</script>
 <script>
 let selectedSeats = [];
-const basePrice = {{ $flight->price }};
+const __seatConfig = JSON.parse(document.getElementById('seatConfig').textContent);
+const basePrice = __seatConfig.basePrice;
+const seatsAvailableUrl = __seatConfig.seatsAvailableUrl;
 let totalExtraCharge = 0;
 
 // Rafraîchir les sièges disponibles toutes les 5 secondes
 setInterval(refreshAvailableSeats, 5000);
 
 function refreshAvailableSeats() {
-    fetch('{{ route('seats.available', $reservation) }}')
+    fetch(seatsAvailableUrl)
         .then(response => response.json())
         .then(data => {
             if (data.success) {

@@ -31,7 +31,7 @@
         </p>
         <p><span class="label">Départ :</span> {{ $reservation->flight->departure_time->format('d/m/Y H:i') }}</p>
         <p><span class="label">Arrivée :</span> {{ $reservation->flight->arrival_time->format('d/m/Y H:i') }}</p>
-        <p><span class="label">Siège :</span> {{ $reservation->seats->first()?->seat_number ?? '-' }}</p>
+        <p><span class="label">Siège(s) :</span> {{ $reservation->seats->pluck('seat_number')->join(', ') ?: '-' }}</p>
     </div>
 
     <div class="section box">

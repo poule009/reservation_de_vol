@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FlightController;
 use App\Http\Controllers\ReservationController;
@@ -10,16 +11,14 @@ use App\Http\Controllers\PaymentController;
 
 // Page d'accueil (redirection vers login ou dashboard)
 Route::get('/', function () {
-    return auth()->check()
+    return Auth::check()
         ? redirect()->route('dashboard')
         : redirect()->route('welcome');
 });
 Route::get('/welcome', function () {
     return view('welcome');
 })->name('welcome');
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -75,17 +74,3 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{reservation}/ticket', [PaymentController::class, 'ticket'])->name('ticket');
     });
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-require __DIR__ . '/auth.php';

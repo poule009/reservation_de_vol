@@ -39,7 +39,6 @@ return new class extends Migration
             
             $table->timestamp('booking_date')->nullable();
             $table->timestamps();
-            $table->softDeletes();
             
             // Index pour optimisation
             $table->index('booking_reference');

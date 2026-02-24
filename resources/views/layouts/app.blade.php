@@ -9,7 +9,7 @@
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.bunny.net/css?family=figtree:300,400,500,600,700,800&display=swap" rel="stylesheet" />
     
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -21,9 +21,12 @@
     @stack('styles')
 </head>
 <body class="font-sans antialiased bg-gray-800">
+    <!-- Skip to content (accessibilité) -->
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-indigo-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-md focus:shadow-lg">Aller au contenu principal</a>
+
     <div class="min-h-screen">
     
-        <nav class="bg-white shadow-sm border-b border-gray-200">
+        <nav class="bg-white bg-opacity-100 shadow-sm border-b border-gray-200" role="navigation" aria-label="Navigation principale">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex justify-between h-16">
                     <div class="flex">
@@ -65,7 +68,7 @@
                             
                             <div x-show="open" @click.away="open = false" x-cloak
                                  class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
-                                <a href="{{ route('dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <a href="{{ route('profile.edit') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                     Mon profil
                                 </a>
                                 <form method="POST" action="{{ route('logout') }}">
@@ -120,13 +123,23 @@
         @endif
         
         
-        <main class="py-8">
+        <!-- Header (slot pour les composants Blade comme x-app-layout) -->
+        @isset($header)
+            <header class="bg-white shadow">
+                <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                    {{ $header }}
+                </div>
+            </header>
+        @endisset
+
+        <main id="main-content" class="py-8" role="main">
             @yield('content')
+            {{ $slot ?? '' }}
         </main>
         
     
     
-        <footer class="bg-white border-t border-gray-200 mt-12">
+        <footer class="bg-white border-t border-gray-200 mt-12" role="contentinfo">
             <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
                 

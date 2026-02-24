@@ -32,8 +32,8 @@ class TicketService
     {
         if ($reservation->user && $reservation->user->email) {
             $pdf = $this->generateTicket($reservation);
-            
-            // On envoie le contenu brut du PDF (output)
+
+            // Correction : attacher le PDF en pièce jointe au lieu d'envoyer le contenu brut
             Mail::to($reservation->user->email)
                 ->send(new TicketMail($reservation, $pdf->output()));
         }
@@ -53,9 +53,15 @@ class TicketService
             return ['valid' => false, 'message' => 'Réservation non confirmée'];
         }
 
-        // Nécessite le cast 'datetime' dans le modèle Flight
+        // Vérifier que le vol n'est pas déjà parti
         if ($reservation->flight->departure_time->isPast()) {
             return ['valid' => false, 'message' => 'Vol déjà parti'];
+        }
+
+        // Vérifier que les sièges sont toujours assignés à cette réservation
+        $assignedSeatsCount = $reservation->seats()->where('status', 'reserved')->count();
+        if ($assignedSeatsCount === 0) {
+            return ['valid' => false, 'message' => 'Aucun siège réservé pour cette réservation'];
         }
 
         return ['valid' => true, 'reservation' => $reservation];

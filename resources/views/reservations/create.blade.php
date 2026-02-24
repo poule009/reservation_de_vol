@@ -5,20 +5,23 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Stepper -->
+    <x-booking-stepper :currentStep="1" />
+
     <!-- Breadcrumb -->
     <nav class="flex mb-6" aria-label="Breadcrumb">
         <ol class="inline-flex items-center space-x-1 md:space-x-3">
             <li>
-                <a href="{{ route('flights.index') }}" class="text-gray-500 hover:text-gray-700">Vols</a>
+                <a href="{{ route('flights.index') }}" class="text-gray-300 hover:text-white">Vols</a>
             </li>
             <li>
-                <span class="text-gray-400 mx-2">/</span>
+                <span class="text-gray-500 mx-2">/</span>
             </li>
-            <li class="text-gray-900 font-medium">Réservation</li>
+            <li class="text-white font-medium">Réservation</li>
         </ol>
     </nav>
     
-    <h1 class="text-3xl font-bold text-white-900 mb-8">Nouvelle réservation</h1>
+    <h1 class="text-3xl font-bold text-white mb-8">Nouvelle réservation</h1>
     
     <!-- Récapitulatif du vol -->
     <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
@@ -156,7 +159,7 @@
                 </a>
                 
                 <button type="submit"
-                        class="inline-flex items-center px-6 py-3 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+                        class="inline-flex items-center px-6 py-3 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">
                     Continuer vers la sélection des sièges
                     <svg class="ml-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />

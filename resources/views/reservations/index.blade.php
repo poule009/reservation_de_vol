@@ -7,8 +7,8 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <!-- Header -->
     <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900">Mes réservations</h1>
-        <p class="mt-2 text-gray-600">Consultez et gérez vos réservations de vol</p>
+        <h1 class="text-3xl font-bold text-white">Mes réservations</h1>
+        <p class="mt-2 text-gray-300">Consultez et gérez vos réservations de vol</p>
     </div>
 
     <!-- Liste des réservations -->
@@ -34,7 +34,15 @@
                                         @elseif($reservation->status === 'cancelled') bg-red-100 text-red-800
                                         @else bg-gray-100 text-gray-800
                                         @endif">
-                                        {{ ucfirst($reservation->status) }}
+                                        @switch($reservation->status)
+                                            @case('confirmed')
+                                                <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Confirmée @break
+                                            @case('pending')
+                                                <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> En attente @break
+                                            @case('cancelled')
+                                                <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Annulée @break
+                                            @default {{ ucfirst($reservation->status) }}
+                                        @endswitch
                                     </span>
                                 </div>
 
@@ -74,12 +82,14 @@
                            class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                             Modifier
                         </a>
+                        @endif
 
+                        @if(in_array($reservation->status, ['pending', 'confirmed']) && $reservation->flight->departure_time->isFuture())
                         <form action="{{ route('reservations.destroy', $reservation) }}" method="POST" class="inline">
                             @csrf
                             @method('DELETE')
                             <button type="submit"
-                                    onclick="return confirm('Êtes-vous sûr de vouloir annuler cette réservation ?')"
+                                    onclick="return confirm('Êtes-vous sûr de vouloir annuler cette réservation ?{{ $reservation->status === 'confirmed' ? ' Un remboursement sera initié.' : '' }}')"
                                     class="inline-flex items-center px-3 py-2 border border-red-300 shadow-sm text-sm leading-4 font-medium rounded-md text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
                                 Annuler
                             </button>

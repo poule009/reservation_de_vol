@@ -5,6 +5,9 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Stepper -->
+    <x-booking-stepper :currentStep="4" />
+
     <!-- Animation de succès -->
     <div class="text-center mb-8">
         <div class="inline-flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mb-4">
@@ -12,8 +15,8 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
         </div>
-        <h1 class="text-3xl font-bold text-green-900 mb-2">Paiement réussi !</h1>
-        <p class="text-lg text-gray-600">Votre réservation a été confirmée</p>
+        <h1 class="text-3xl font-bold text-green-400 mb-2">Paiement réussi !</h1>
+        <p class="text-lg text-gray-300">Votre réservation a été confirmée</p>
     </div>
     
     <!-- Carte de confirmation -->
@@ -26,7 +29,14 @@
                     <p class="text-2xl font-bold">{{ $reservation->booking_reference }}</p>
                 </div>
                 <div class="bg-white bg-opacity-20 px-4 py-2 rounded-full">
-                    <p class="text-sm font-medium">{{ $reservation->status }}</p>
+                    <p class="text-sm font-medium">
+                        @switch($reservation->status)
+                            @case('confirmed') Confirmée @break
+                            @case('pending') En attente @break
+                            @case('cancelled') Annulée @break
+                            @default {{ ucfirst($reservation->status) }}
+                        @endswitch
+                    </p>
                 </div>
             </div>
             <p class="text-sm opacity-90">Un email de confirmation vous a été envoyé</p>

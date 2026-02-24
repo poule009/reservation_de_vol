@@ -100,23 +100,24 @@ class Seat extends Model
     /**
      * Méthodes utilitaires
      */
-    
-    // Vérifier si le siège est disponible
+
+    // Vérifier si le siège est disponible pour sélection
+    // Un siège est disponible s'il est marqué comme disponible ou si sa sélection temporaire a expiré
     public function isAvailable(): bool
     {
         if ($this->status === self::STATUS_AVAILABLE) {
             return true;
         }
-        
+
         // Si le siège est sélectionné depuis plus de 10 minutes, il redevient disponible
         if ($this->status === self::STATUS_SELECTED && $this->selected_at) {
             return $this->selected_at->addMinutes(10)->isPast();
         }
-        
+
         return false;
     }
 
-    // Sélectionner temporairement le siège
+    // Sélectionner temporairement le siège pour un utilisateur (réservation de 10 minutes)
     public function selectTemporarily(int $userId): bool
     {
         if ($this->isAvailable()) {
@@ -130,7 +131,7 @@ class Seat extends Model
         return false;
     }
 
-    // Réserver définitivement le siège
+    // Réserver définitivement le siège pour une réservation confirmée
     public function reserve(int $reservationId): void
     {
         $this->update([
@@ -141,7 +142,7 @@ class Seat extends Model
         ]);
     }
 
-    // Libérer le siège
+    // Libérer le siège (le remettre à disposition)
     public function release(): void
     {
         $this->update([

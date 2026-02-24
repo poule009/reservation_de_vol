@@ -9,8 +9,8 @@
     <div class="mb-8">
         <div class="flex items-center justify-between">
             <div>
-                <h1 class="text-3xl font-bold text-white 900">{{ $flight->flight_number }}</h1>
-                <p class="text-lg text-white-600">{{ $flight->airline }}</p>
+                <h1 class="text-3xl font-bold text-white">{{ $flight->flight_number }}</h1>
+                <p class="text-lg text-gray-300">{{ $flight->airline }}</p>
             </div>
             <div class="flex items-center space-x-4">
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
@@ -19,7 +19,15 @@
                     @elseif($flight->status === 'cancelled') bg-red-100 text-red-800
                     @else bg-gray-100 text-gray-800
                     @endif">
-                    {{ ucfirst($flight->status) }}
+                    @if($flight->status === 'scheduled')
+                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Programmé
+                    @elseif($flight->status === 'delayed')
+                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Retardé
+                    @elseif($flight->status === 'cancelled')
+                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Annulé
+                    @else
+                        {{ ucfirst($flight->status) }}
+                    @endif
                 </span>
                 <a href="{{ route('flights.index') }}"
                     class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
@@ -115,33 +123,28 @@
     </div>
 
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-
-        <div class="bg-white rounded-lg shadow-sm p-6">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">Informations du vol</h3>
-            <dl class="space-y-3">
-                <div class="flex justify-between">
-                    <dt class="text-sm font-medium text-gray-500">Prix</dt>
-                    <dd class="text-sm font-semibold text-gray-900">{{ number_format($flight->price, 0, ',', ' ') }} FCFA</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-sm font-medium text-gray-500">Total sièges</dt>
-                    <dd class="text-sm font-semibold text-gray-900">{{ $flight->total_seats }}</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-sm font-medium text-gray-500">Sièges disponibles</dt>
-                    <dd class="text-sm font-semibold text-gray-900">{{ $flight->available_seats }}</dd>
-                </div>
-                @if($flight->aircraft_type)
-                <div class="flex justify-between">
-                    <dt class="text-sm font-medium text-gray-500">Type d'appareil</dt>
-                    <dd class="text-sm font-semibold text-gray-900">{{ $flight->aircraft_type }}</dd>
-                </div>
-                @endif
-            </dl>
-        </div>
-
-
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Informations du vol</h3>
+        <dl class="space-y-3">
+            <div class="flex justify-between">
+                <dt class="text-sm font-medium text-gray-500">Prix</dt>
+                <dd class="text-sm font-semibold text-gray-900">{{ number_format($flight->price, 0, ',', ' ') }} FCFA</dd>
+            </div>
+            <div class="flex justify-between">
+                <dt class="text-sm font-medium text-gray-500">Total sièges</dt>
+                <dd class="text-sm font-semibold text-gray-900">{{ $flight->total_seats }}</dd>
+            </div>
+            <div class="flex justify-between">
+                <dt class="text-sm font-medium text-gray-500">Sièges disponibles</dt>
+                <dd class="text-sm font-semibold text-gray-900">{{ $flight->available_seats }}</dd>
+            </div>
+            @if($flight->aircraft_type)
+            <div class="flex justify-between">
+                <dt class="text-sm font-medium text-gray-500">Type d'appareil</dt>
+                <dd class="text-sm font-semibold text-gray-900">{{ $flight->aircraft_type }}</dd>
+            </div>
+            @endif
+        </dl>
     </div>
     <div class="bg-white rounded-lg shadow-sm p-6 mb-8 w-full">
         <h3 class="text-lg font-semibold text-gray-900 mb-4">Plan des sièges</h3>
@@ -173,7 +176,8 @@
                             @elseif($seat->status === 'reserved') border-yellow-200 bg-yellow-50 text-yellow-700
                             @else border-red-200 bg-red-50 text-red-700
                             @endif"
-                            disabled>
+                            disabled
+                            aria-label="Siège {{ $rowNumber }}{{ $column }} - {{ $seat->status === 'available' ? 'Disponible' : ($seat->status === 'reserved' ? 'Réservé' : 'Occupé') }}{{ $seat->is_window ? ' - Fenêtre' : '' }}{{ $seat->is_aisle ? ' - Couloir' : '' }}">
                             {{ $column }}
                         </button>
 
@@ -205,7 +209,8 @@
                             @elseif($seat->status === 'reserved') border-yellow-200 bg-yellow-50 text-yellow-700
                             @else border-red-200 bg-red-50 text-red-700
                             @endif"
-                            disabled>
+                            disabled
+                            aria-label="Siège {{ $rowNumber }}{{ $column }} - {{ $seat->status === 'available' ? 'Disponible' : ($seat->status === 'reserved' ? 'Réservé' : 'Occupé') }}{{ $seat->is_window ? ' - Fenêtre' : '' }}{{ $seat->is_aisle ? ' - Couloir' : '' }}">
                             {{ $column }}
                         </button>
 

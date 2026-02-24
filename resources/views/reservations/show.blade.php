@@ -9,16 +9,16 @@
     <nav class="flex mb-6" aria-label="Breadcrumb">
         <ol class="inline-flex items-center space-x-1 md:space-x-3">
             <li>
-                <a href="{{ route('reservations.index') }}" class="bg-white text-gray-500 hover:text-gray-700 inline-flex items-center px-3 py-1 rounded-full text-sm font-medium p-700 ">Mes réservations</a>
+                <a href="{{ route('reservations.index') }}" class="bg-white text-gray-500 hover:text-gray-700 inline-flex items-center px-3 py-1 rounded-full text-sm font-medium">Mes réservations</a>
             </li>
             <li>
-                <span class="text-gray-400 mx-2">/</span>
+                <span class="text-gray-500 mx-2">/</span>
             </li>
-            <li class="text-gray-900 font-medium">{{ $reservation->passenger_first_name }} {{ $reservation->passenger_last_name }}</li>
+            <li class="text-white font-medium">{{ $reservation->passenger_first_name }} {{ $reservation->passenger_last_name }}</li>
         </ol>
     </nav>
 
-    <h1 class="text-3xl font-bold text-white mb-900 mb-8">Détails de la réservation</h1>
+    <h1 class="text-3xl font-bold text-white mb-8">Détails de la réservation</h1>
 
     <!-- Statut de la réservation -->
     <div class="mb-6">
@@ -28,7 +28,15 @@
             @elseif($reservation->status === 'cancelled') bg-red-100 text-red-800
             @else bg-gray-100 text-gray-800
             @endif">
-            {{ ucfirst($reservation->status) }}
+            @switch($reservation->status)
+                @case('confirmed')
+                    <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Confirmée @break
+                @case('pending')
+                    <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> En attente @break
+                @case('cancelled')
+                    <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg> Annulée @break
+                @default {{ ucfirst($reservation->status) }}
+            @endswitch
         </span>
     </div>
 
@@ -74,22 +82,22 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
                 <p class="text-sm text-gray-500">Prénom</p>
-                <p class="text-lg font-medium text-gray-900">{{ $reservation->passenger_details['first_name'] ?? 'Non spécifié' }}</p>
+                <p class="text-lg font-medium text-gray-900">{{ $reservation->passenger_first_name ?: 'Non spécifié' }}</p>
             </div>
 
             <div>
                 <p class="text-sm text-gray-500">Nom</p>
-                <p class="text-lg font-medium text-gray-900">{{ $reservation->passenger_details['last_name'] ?? 'Non spécifié' }}</p>
+                <p class="text-lg font-medium text-gray-900">{{ $reservation->passenger_last_name ?: 'Non spécifié' }}</p>
             </div>
 
             <div>
                 <p class="text-sm text-gray-500">Numéro de téléphone</p>
-                <p class="text-lg font-medium text-gray-900">{{ $reservation->passenger_details['phone'] ?? 'Non spécifié' }}</p>
+                <p class="text-lg font-medium text-gray-900">{{ $reservation->passenger_phone ?: 'Non spécifié' }}</p>
             </div>
 
             <div>
                 <p class="text-sm text-gray-500">Email</p>
-                <p class="text-lg font-medium text-gray-900">{{ $reservation->passenger_details['email'] ?? 'Non spécifié' }}</p>
+                <p class="text-lg font-medium text-gray-900">{{ $reservation->passenger_email ?: 'Non spécifié' }}</p>
             </div>
         </div>
     </div>
@@ -132,7 +140,17 @@
                     @elseif($reservation->payment->status === 'refunded') bg-blue-100 text-blue-800
                     @else bg-red-100 text-red-800
                     @endif">
-                    {{ ucfirst($reservation->payment->status) }}
+                    @switch($reservation->payment->status)
+                        @case('completed')
+                            <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Payé @break
+                        @case('pending')
+                            <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> En attente @break
+                        @case('refunded')
+                            <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg> Remboursé @break
+                        @case('failed')
+                            <svg class="w-3 h-3 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg> Échoué @break
+                        @default {{ ucfirst($reservation->payment->status) }}
+                    @endswitch
                 </span>
             </div>
 
@@ -185,17 +203,19 @@
                 </svg>
                 Modifier
             </a>
+            @endif
 
+            @if(in_array($reservation->status, ['pending', 'confirmed']) && $reservation->flight->departure_time->isFuture())
             <form action="{{ route('reservations.destroy', $reservation) }}" method="POST" class="inline">
                 @csrf
                 @method('DELETE')
                 <button type="submit"
-                        onclick="return confirm('Êtes-vous sûr de vouloir annuler cette réservation ?')"
+                        onclick="return confirm('Êtes-vous sûr de vouloir annuler cette réservation ?{{ $reservation->status === 'confirmed' ? ' Un remboursement sera initié.' : '' }}')"
                         class="inline-flex items-center px-6 py-3 border border-red-300 rounded-md text-sm font-medium text-red-700 bg-white hover:bg-red-50 transition-colors">
                     <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
-                    Annuler
+                    Annuler la réservation
                 </button>
             </form>
             @endif

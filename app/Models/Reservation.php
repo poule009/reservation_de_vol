@@ -7,19 +7,27 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
+/**
+ * Modèle Reservation
+ * 
+ * Représente une réservation de vol effectuée par un utilisateur.
+ * Gère les relations avec les utilisateurs, les vols, les sièges, les paiements et les billets.
+ */
 class Reservation extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory;
 
-    const STATUS_PENDING = 'pending';
-    const STATUS_CONFIRMED = 'confirmed';
-    const STATUS_CANCELLED = 'cancelled';
+    // Constantes de statut de réservation
+    const STATUS_PENDING = 'pending';      // En attente de confirmation de paiement
+    const STATUS_CONFIRMED = 'confirmed';  // Confirmée et payée
+    const STATUS_CANCELLED = 'cancelled';  // Annulée
 
     /**
-     * The attributes that are mass assignable.
+     * Attributs assignables en masse
+     * 
+     * Les champs qui peuvent être remplis en une seule opération.
      *
      * @var array<int, string>
      */
@@ -38,7 +46,9 @@ class Reservation extends Model
     ];
 
     /**
-     * The attributes that should be cast.
+     * Attributs avec conversion de type
+     * 
+     * Définit les conversions de type automatiques pour les attributs.
      *
      * @var array<string, string>
      */
@@ -49,7 +59,9 @@ class Reservation extends Model
     ];
 
     /**
-     * Get the user that owns the reservation.
+     * Récupère l'utilisateur propriétaire de la réservation
+     * 
+     * Relation : une réservation appartient à un utilisateur
      */
     public function user(): BelongsTo
     {
@@ -57,7 +69,9 @@ class Reservation extends Model
     }
 
     /**
-     * Get the flight for the reservation.
+     * Récupère le vol associé à la réservation
+     * 
+     * Relation : une réservation appartient à un vol
      */
     public function flight(): BelongsTo
     {
@@ -65,7 +79,9 @@ class Reservation extends Model
     }
 
     /**
-     * Get the seats for the reservation.
+     * Récupère les sièges réservés
+     * 
+     * Relation : une réservation peut avoir plusieurs sièges
      */
     public function seats(): HasMany
     {
@@ -73,7 +89,9 @@ class Reservation extends Model
     }
 
     /**
-     * Get the payment associated with the reservation.
+     * Récupère le paiement associé à la réservation
+     * 
+     * Relation : une réservation a un paiement unique
      */
     public function payment(): HasOne
     {
@@ -81,7 +99,9 @@ class Reservation extends Model
     }
 
     /**
-     * Get the ticket associated with the reservation.
+     * Récupère le billet associé à la réservation
+     * 
+     * Relation : une réservation a un billet unique (généré après confirmation)
      */
     public function ticket(): HasOne
     {
@@ -89,7 +109,9 @@ class Reservation extends Model
     }
 
     /**
-     * Get the full name of the passenger.
+     * Récupère le nom complet du passager
+     * 
+     * @return string Le nom complet ou 'Passager Inconnu' si vide
      */
     public function getFullPassengerName(): string
     {
@@ -97,29 +119,46 @@ class Reservation extends Model
     }
 
     /**
-     * Scopes
+     * SCOPES - Requêtes filtrées réutilisables
      */
 
+    /**
+     * Filtre les réservations en attente
+     */
     public function scopePending($query)
     {
         return $query->where('status', 'pending');
     }
 
+    /**
+     * Filtre les réservations confirmées
+     */
     public function scopeConfirmed($query)
     {
         return $query->where('status', 'confirmed');
     }
 
+    /**
+     * Filtre les réservations d'un utilisateur spécifique
+     */
     public function scopeForUser($query, $userId)
     {
         return $query->where('user_id', $userId);
     }
 
     /**
-     * Méthodes utilitaires
+     * MÉTHODES UTILITAIRES
+     * 
+     * Méthodes pour gérer le cycle de vie et les actions sur une réservation
      */
 
-    // Générer un numéro de réservation unique
+    /**
+     * Génère un numéro de réservation unique
+     * 
+     * Crée une référence aléatoire et garantit son unicité en base de données
+     * 
+     * @return string La référence de réservation générée (ex: ABC123456)
+     */
     public static function generateBookingReference(): string
     {
         do {
@@ -129,18 +168,31 @@ class Reservation extends Model
         return $reference;
     }
 
-    // Confirmer la réservation
+    /**
+     * Confirme la réservation
+     * 
+     * Change le statut de la réservation à 'confirmée' après paiement réussi
+     */
     public function confirm(): void
     {
         $this->update(['status' => self::STATUS_CONFIRMED]);
     }
 
-    // Annuler la réservation
+    /**
+     * Annule la réservation et libère toutes les ressources associées
+     * 
+     * - Change le statut à 'annulée'
+     * - Libère les sièges réservés
+     * - Remet à jour le nombre de sièges disponibles du vol
+     */
     public function cancel(): void
     {
+        // Compter les sièges AVANT de les libérer (sinon la relation retournera 0)
+        $seatsCount = $this->seats()->count();
+
         $this->update(['status' => self::STATUS_CANCELLED]);
 
-        // Libérer les sièges
+        // Libère tous les sièges associés à cette réservation
         $this->seats()->update([
             'status' => 'available',
             'reservation_id' => null,
@@ -148,18 +200,30 @@ class Reservation extends Model
             'selected_by' => null,
         ]);
 
-        // Incrémenter les sièges disponibles du vol
-        $this->flight->incrementSeats($this->seats()->count());
+        // Réincrémente les sièges disponibles du vol (protection contre la surréservation)
+        $this->flight->incrementSeats($seatsCount);
     }
 
-    // Vérifier si la réservation peut être modifiée
+    /**
+     * Vérifie si la réservation peut être modifiée
+     * 
+     * Les conditions : le statut doit être 'en attente' et le vol doit être dans le futur
+     * 
+     * @return bool true si modification possible, false sinon
+     */
     public function canBeModified(): bool
     {
         return in_array($this->status, ['pending']) &&
                $this->flight->departure_time->isFuture();
     }
 
-    // Vérifier si la réservation peut être annulée
+    /**
+     * Vérifie si la réservation peut être annulée
+     * 
+     * Les conditions : le statut doit être 'en attente' ou 'confirmée' et le vol doit être dans le futur
+     * 
+     * @return bool true si annulation possible, false sinon
+     */
     public function canBeCancelled(): bool
     {
         return in_array($this->status, ['pending', 'confirmed']) &&

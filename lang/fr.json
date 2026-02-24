@@ -1,0 +1,21 @@
+{
+    "Email": "Adresse email",
+    "Password": "Mot de passe",
+    "Confirm Password": "Confirmer le mot de passe",
+    "Remember me": "Se souvenir de moi",
+    "Forgot your password?": "Mot de passe oublié ?",
+    "Log in": "Se connecter",
+    "Register": "S'inscrire",
+    "Name": "Nom complet",
+    "Already registered?": "Déjà inscrit ?",
+    "Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.": "Mot de passe oublié ? Pas de problème. Indiquez-nous votre adresse email et nous vous enverrons un lien de réinitialisation.",
+    "Email Password Reset Link": "Envoyer le lien de réinitialisation",
+    "Reset Password": "Réinitialiser le mot de passe",
+    "This is a secure area of the application. Please confirm your password before continuing.": "Ceci est une zone sécurisée de l'application. Veuillez confirmer votre mot de passe avant de continuer.",
+    "Confirm": "Confirmer",
+    "Verify Email": "Vérifier l'adresse email",
+    "Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn't receive the email, we will gladly send you another.": "Merci pour votre inscription ! Avant de commencer, pourriez-vous vérifier votre adresse email en cliquant sur le lien que nous venons de vous envoyer ? Si vous ne l'avez pas reçu, nous pouvons en renvoyer un.",
+    "A new verification link has been sent to the email address you provided during registration.": "Un nouveau lien de vérification a été envoyé à l'adresse email fournie lors de l'inscription.",
+    "Resend Verification Email": "Renvoyer l'email de vérification",
+    "Log Out": "Se déconnecter"
+}

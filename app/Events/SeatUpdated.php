@@ -4,7 +4,7 @@
 namespace App\Events;
 
 use App\Models\Seat;
-use Illuminate\Broadcasting\Channel;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -29,9 +29,9 @@ class SeatUpdated implements ShouldBroadcast
     /**
      * Get the channels the event should broadcast on.
      */
-    public function broadcastOn(): Channel
+    public function broadcastOn(): PrivateChannel
     {
-        return new Channel('flight.' . $this->flightId);
+        return new PrivateChannel('flight.' . $this->flightId);
     }
 
     /**

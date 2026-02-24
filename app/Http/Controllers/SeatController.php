@@ -27,11 +27,14 @@ class SeatController extends Controller
         $flight = $reservation->flight;
         
         
+        // Correction du groupement des sièges : extraire le numéro de rangée (partie numérique)
         $seats = $flight->seats()
             ->orderBy('seat_number')
             ->get()
             ->groupBy(function ($seat) {
-                return intval($seat->seat_number); 
+                // Extraire uniquement la partie numérique du numéro de siège (ex: "1A" -> 1)
+                preg_match('/(\d+)/', $seat->seat_number, $matches);
+                return $matches[1] ?? 0;
             });
 
         // Sièges déjà sélectionnés (s'il y en a)
@@ -115,8 +118,7 @@ class SeatController extends Controller
         ]);
     }
 
-    //Réserver temporairement un siège (pour éviter double réservation)
-     
+    // Sélectionner temporairement un siège (pour éviter double réservation)
     public function hold(Request $request, Seat $seat)
     {
         if ($seat->status !== 'available') {
@@ -126,22 +128,29 @@ class SeatController extends Controller
             ], 400);
         }
 
-        
-        // Dans une vraie app, utilisez Redis ou Cache
-        $seat->update(['status' => 'reserved']);
+        // Correction : utiliser le statut 'selected' au lieu de 'reserved' pour cohérence avec le modèle
+        $seat->update([
+            'status' => 'selected',
+            'selected_at' => now(),
+            'selected_by' => Auth::id()
+        ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Siège réservé temporairement',
+            'message' => 'Siège sélectionné temporairement',
         ]);
     }
 
-    // Libérer un siège temporairement réservé
-     
+    // Libérer un siège temporairement sélectionné
     public function release(Seat $seat)
     {
-        if ($seat->status === 'reserved' && !$seat->reservation_id) {
-            $seat->update(['status' => 'available']);
+        // Correction : vérifier le statut 'selected' au lieu de 'reserved'
+        if ($seat->status === 'selected' && !$seat->reservation_id) {
+            $seat->update([
+                'status' => 'available',
+                'selected_at' => null,
+                'selected_by' => null
+            ]);
         }
 
         return response()->json([
